@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>银行零售授信综合收益计算器</title>
+    <style>
+        /* 全局样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        /* 容器 */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* 顶部客户信息栏 */
+        .header {
+            background-color: #1a365d;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+        
+        .customer-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .info-item label {
+            font-size: 12px;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+        
+        .info-item input {
+            padding: 8px;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 14px;
+        }
+        
+        .info-item input::placeholder {
+            color: rgba(255,255,255,0.6);
+        }
+        
+        /* 主内容区 */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        /* 左侧产品录入区 */
+        .product-inputs {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #1a365d;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        
+        /* 产品折叠面板 */
+        .product-panel {
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            background-color: #f7fafc;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .panel-header h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .panel-content {
+            padding: 15px;
+            background-color: white;
+        }
+        
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .form-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-item label {
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: #4a5568;
+        }
+        
+        .form-item input,
+        .form-item select {
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-item input:focus,
+        .form-item select:focus {
+            outline: none;
+            border-color: #3182ce;
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
+        }
+        
+        /* 开关按钮 */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #e2e8f0;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .toggle-slider {
+            background-color: #3182ce;
+        }
+        
+        input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+        
+        /* 右侧结果展示区 */
+        .results {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        /* 汇总卡片 */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .summary-card {
+            background-color: #f7fafc;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #3182ce;
+        }
+        
+        .summary-card h4 {
+            font-size: 12px;
+            font-weight: 500;
+            color: #718096;
+            margin-bottom: 8px;
+        }
+        
+        .summary-card .value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1a365d;
+        }
+        
+        /* 结果表格 */
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+        
+        .results-table th,
+        .results-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .results-table th {
+            background-color: #f7fafc;
+            font-weight: 600;
+            font-size: 12px;
+            color: #4a5568;
+        }
+        
+        .results-table td {
+            font-size: 14px;
+        }
+        
+        .results-table tr:hover {
+            background-color: #f7fafc;
+        }
+        
+        /* 操作按钮 */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-primary {
+            background-color: #3182ce;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2c5282;
+        }
+        
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: #4a5568;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #cbd5e0;
+        }
+        
+        /* 收益结构分析 */
+        .chart-container {
+            margin-top: 20px;
+            height: 300px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 20px;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .customer-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部客户信息栏 -->
+        <div class="header">
+            <h1>银行零售授信综合收益计算器</h1>
+            <div class="customer-info">
+                <div class="info-item">
+                    <label>客户姓名</label>
+                    <input type="text" id="customerName" placeholder="请输入客户姓名">
+                </div>
+                <div class="info-item">
+                    <label>授信类型</label>
+                    <input type="text" id="creditType" placeholder="如：个人经营贷">
+                </div>
+                <div class="info-item">
+                    <label>授信额度（万元）</label>
+                    <input type="number" id="creditLimit" placeholder="0" step="0.01">
+                </div>
+                <div class="info-item">
+                    <label>资产FTP利率（%）</label>
+                    <input type="number" id="assetFtpRate" value="3.5" step="0.01">
+                </div>
+                <div class="info-item">
+                    <label>负债FTP利率（%）</label>
+                    <input type="number" id="liabilityFtpRate" value="2.0" step="0.01">
+                </div>
+                <div class="info-item">
+                    <label>运营成本率（%）</label>
+                    <input type="number" id="operatingCostRate" value="0.5" step="0.01">
+                </div>
+            </div>
+        </div>
+        
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 左侧产品录入区 -->
+            <div class="product-inputs">
+                <h2 class="section-title">产品录入</h2>
+                
+                <!-- 个人住房按揭贷款 -->
+                <div class="product-panel">
+                    <div class="panel-header" onclick="togglePanel(this)">
+                        <h3>个人住房按揭贷款</h3>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="mortgageEnabled" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="panel-content">
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>金额（万元）</label>
+                                <input type="number" id="mortgageAmount" value="100" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>年利率（%）</label>
+                                <input type="number" id="mortgageRate" value="4.2" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>期限（年）</label>
+                                <input type="number" id="mortgageTerm" value="30" step="1">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>还款方式</label>
+                                <select id="mortgageRepayment">
+                                    <option value="equal-principal-interest">等额本息</option>
+                                    <option value="equal-principal">等额本金</option>
+                                    <option value="lump-sum">到期付息</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label>手续费率（%）</label>
+                                <input type="number" id="mortgageFeeRate" value="0.1" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 个人经营性贷款 -->
+                <div class="product-panel">
+                    <div class="panel-header" onclick="togglePanel(this)">
+                        <h3>个人经营性贷款</h3>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="businessLoanEnabled" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="panel-content">
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>金额（万元）</label>
+                                <input type="number" id="businessLoanAmount" value="50" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>年利率（%）</label>
+                                <input type="number" id="businessLoanRate" value="4.8" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>期限（年）</label>
+                                <input type="number" id="businessLoanTerm" value="5" step="1">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>还款方式</label>
+                                <select id="businessLoanRepayment">
+                                    <option value="equal-principal-interest">等额本息</option>
+                                    <option value="equal-principal">等额本金</option>
+                                    <option value="lump-sum">到期付息</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label>手续费率（%）</label>
+                                <input type="number" id="businessLoanFeeRate" value="0.2" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 个人消费信用贷款 -->
+                <div class="product-panel">
+                    <div class="panel-header" onclick="togglePanel(this)">
+                        <h3>个人消费信用贷款</h3>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="consumerLoanEnabled" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="panel-content">
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>金额（万元）</label>
+                                <input type="number" id="consumerLoanAmount" value="20" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>年利率（%）</label>
+                                <input type="number" id="consumerLoanRate" value="5.5" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>期限（月）</label>
+                                <input type="number" id="consumerLoanTerm" value="24" step="1">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>还款方式</label>
+                                <select id="consumerLoanRepayment">
+                                    <option value="equal-principal-interest">等额本息</option>
+                                    <option value="equal-principal">等额本金</option>
+                                    <option value="lump-sum">到期付息</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label>手续费率（%）</label>
+                                <input type="number" id="consumerLoanFeeRate" value="0.3" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 个人抵押类贷款 -->
+                <div class="product-panel">
+                    <div class="panel-header" onclick="togglePanel(this)">
+                        <h3>个人抵押类贷款</h3>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="mortgageLoanEnabled" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="panel-content">
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>金额（万元）</label>
+                                <input type="number" id="mortgageLoanAmount" value="80" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>年利率（%）</label>
+                                <input type="number" id="mortgageLoanRate" value="4.5" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>期限（年）</label>
+                                <input type="number" id="mortgageLoanTerm" value="10" step="1">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>还款方式</label>
+                                <select id="mortgageLoanRepayment">
+                                    <option value="equal-principal-interest">等额本息</option>
+                                    <option value="equal-principal">等额本金</option>
+                                    <option value="lump-sum">到期付息</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label>手续费率（%）</label>
+                                <input type="number" id="mortgageLoanFeeRate" value="0.2" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 信用卡分期 -->
+                <div class="product-panel">
+                    <div class="panel-header" onclick="togglePanel(this)">
+                        <h3>信用卡分期 / 现金分期</h3>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="creditCardEnabled" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="panel-content">
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>分期金额（万元）</label>
+                                <input type="number" id="creditCardAmount" value="10" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>年化利率（%）</label>
+                                <input type="number" id="creditCardRate" value="6.0" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>分期期数</label>
+                                <input type="number" id="creditCardTerm" value="12" step="1">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>信用卡年费（元）</label>
+                                <input type="number" id="creditCardAnnualFee" value="200" step="1">
+                            </div>
+                            <div class="form-item">
+                                <label>分期手续费率（%）</label>
+                                <input type="number" id="creditCardFeeRate" value="0.6" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 存款类 -->
+                <div class="product-panel">
+                    <div class="panel-header" onclick="togglePanel(this)">
+                        <h3>存款类</h3>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="depositEnabled" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="panel-content">
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>活期存款日均余额（万元）</label>
+                                <input type="number" id="demandDepositAmount" value="5" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>活期利率（%）</label>
+                                <input type="number" id="demandDepositRate" value="0.35" step="0.01">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>定期存款金额（万元）</label>
+                                <input type="number" id="fixedDepositAmount" value="10" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>定期期限（年）</label>
+                                <select id="fixedDepositTerm">
+                                    <option value="1">1年</option>
+                                    <option value="3">3年</option>
+                                    <option value="5">5年</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label>定期利率（%）</label>
+                                <input type="number" id="fixedDepositRate" value="1.5" step="0.01">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>大额存单金额（万元）</label>
+                                <input type="number" id="cdAmount" value="20" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>大额存单凭据期限（年）</label>
+                                <select id="cdTerm">
+                                    <option value="1">1年</option>
+                                    <option value="3">3年</option>
+                                    <option value="5">5年</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label>大额存单利率（%）</label>
+                                <input type="number" id="cdRate" value="1.8" step="0.01">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>保证金存款金额（万元）</label>
+                                <input type="number" id="marginDepositAmount" value="5" step="0.01">
+                            </div>
+                            <div class="form-item">
+                                <label>保证金利率（%）</label>
+                                <input type="number" id="marginDepositRate" value="0.35" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 零售中间业务 -->
+                <div class="product-panel">
+                    <div class="panel-header" onclick="togglePanel(this)">
+                        <h3>零售中间业务</h3>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="intermediaryEnabled" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="panel-content">
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>结算手续费收入（元）</label>
+                                <input type="number" id="settlementFee" value="500" step="1">
+                            </div>
+                            <div class="form-item">
+                                <label>转账手续费收入（元）</label>
+                                <input type="number" id="transferFee" value="300" step="1">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-item">
+                                <label>理财代销佣金收入（元）</label>
+                                <input type="number" id="wealthManagementFee" value="1000" step="1">
+                            </div>
+                            <div class="form-item">
+                                <label>保险代销佣金收入（元）</label>
+                                <input type="number" id="insuranceFee" value="800" step="1">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="copyResults()">复制结果</button>
+                    <button class="btn btn-secondary" onclick="resetForm()">重置</button>
+                    <button class="btn btn-secondary" onclick="printResults()">打印</button>
+                </div>
+            </div>
+            
+            <!-- 右侧结果展示区 -->
+            <div class="results">
+                <h2 class="section-title">计算结果</h2>
+                
+                <!-- 汇总卡片 -->
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <h4>零售综合净收益（万元）</h4>
+                        <div class="value" id="totalNetIncome">0.00</div>
+                    </div>
+                    <div class="summary-card">
+                        <h4>综合收益率（%）</h4>
+                        <div class="value" id="totalReturnRate">0.00</div>
+                    </div>
+                    <div class="summary-card">
+                        <h4>利息收益占比（%）</h4>
+                        <div class="value" id="interestIncomeRatio">0.00</div>
+                    </div>
+                    <div class="summary-card">
+                        <h4>中间业务收入占比（%）</h4>
+                        <div class="value" id="feeIncomeRatio">0.00</div>
+                    </div>
+                </div>
+                
+                <!-- 结果表格 -->
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>产品名称</th>
+                            <th>金额（万元）</th>
+                            <th>期限</th>
+                            <th>利息收入（万元）</th>
+                            <th>中间业务收入（万元）</th>
+                            <th>存款收益（万元）</th>
+                            <th>FTP成本（万元）</th>
+                            <th>净收益（万元）</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody">
+                        <!-- 结果将通过JavaScript动态生成 -->
+                    </tbody>
+                </table>
+                
+                <!-- 收益结构分析 -->
+                <div class="chart-container">
+                    <h4>收益结构分析</h4>
+                    <div id="chartCanvas"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 监听所有输入变化，实时计算
+            const inputs = document.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                input.addEventListener('input', calculateResults);
+            });
+            
+            // 初始计算
+            calculateResults();
+        });
+        
+        // 折叠面板切换
+        function togglePanel(header) {
+            const content = header.nextElementSibling;
+            if (content.style.display === 'none') {
+                content.style.display = 'block';
+            } else {
+                content.style.display = 'none';
+            }
+        }
+        
+        // 核心计算函数
+        function calculateResults() {
+            // 获取基础参数
+            const assetFtpRate = parseFloat(document.getElementById('assetFtpRate').value) / 100;
+            const liabilityFtpRate = parseFloat(document.getElementById('liabilityFtpRate').value) / 100;
+            const operatingCostRate = parseFloat(document.getElementById('operatingCostRate').value) / 100;
+            const creditLimit = parseFloat(document.getElementById('creditLimit').value) || 0;
+            
+            // 初始化结果变量
+            let totalInterestIncome = 0;
+            let totalFeeIncome = 0;
+            let totalDepositIncome = 0;
+            let totalFtpCost = 0;
+            let totalNetIncome = 0;
+            
+            // 结果数组
+            const results = [];
+            
+            // 1. 个人住房按揭贷款计算
+            if (document.getElementById('mortgageEnabled').checked) {
+                const amount = parseFloat(document.getElementById('mortgageAmount').value) || 0;
+                const rate = parseFloat(document.getElementById('mortgageRate').value) / 100;
+                const termYears = parseFloat(document.getElementById('mortgageTerm').value) || 0;
+                const feeRate = parseFloat(document.getElementById('mortgageFeeRate').value) / 100;
+                
+                const days = termYears * 360;
+                const interestIncome = amount * rate * days / 360;
+                const feeIncome = amount * feeRate;
+                const ftpCost = amount * assetFtpRate * days / 360;
+                const netIncome = interestIncome + feeIncome - ftpCost;
+                
+                totalInterestIncome += interestIncome;
+                totalFeeIncome += feeIncome;
+                totalFtpCost += ftpCost;
+                totalNetIncome += netIncome;
+                
+                results.push({
+                    product: '个人住房按揭贷款',
+                    amount: amount,
+                    term: termYears + '年',
+                    interestIncome: interestIncome,
+                    feeIncome: feeIncome,
+                    depositIncome: 0,
+                    ftpCost: ftpCost,
+                    netIncome: netIncome
+                });
+            }
+            
+            // 2. 个人经营性贷款计算
+            if (document.getElementById('businessLoanEnabled').checked) {
+                const amount = parseFloat(document.getElementById('businessLoanAmount').value) || 0;
+                const rate = parseFloat(document.getElementById('businessLoanRate').value) / 100;
+                const termYears = parseFloat(document.getElementById('businessLoanTerm').value) || 0;
+                const feeRate = parseFloat(document.getElementById('businessLoanFeeRate').value) / 100;
+                
+                const days = termYears * 360;
+                const interestIncome = amount * rate * days / 360;
+                const feeIncome = amount * feeRate;
+                const ftpCost = amount * assetFtpRate * days / 360;
+                const netIncome = interestIncome + feeIncome - ftpCost;
+                
+                totalInterestIncome += interestIncome;
+                totalFeeIncome += feeIncome;
+                totalFtpCost += ftpCost;
+                totalNetIncome += netIncome;
+                
+                results.push({
+                    product: '个人经营性贷款',
+                    amount: amount,
+                    term: termYears + '年',
+                    interestIncome: interestIncome,
+                    feeIncome: feeIncome,
+                    depositIncome: 0,
+                    ftpCost: ftpCost,
+                    netIncome: netIncome
+                });
+            }
+            
+            // 3. 个人消费信用贷款计算
+            if (document.getElementById('consumerLoanEnabled').checked) {
+                const amount = parseFloat(document.getElementById('consumerLoanAmount').value) || 0;
+                const rate = parseFloat(document.getElementById('consumerLoanRate').value) / 100;
+                const termMonths = parseFloat(document.getElementById('consumerLoanTerm').value) || 0;
+                const feeRate = parseFloat(document.getElementById('consumerLoanFeeRate').value) / 100;
+                
+                const days = termMonths * 30;
+                const interestIncome = amount * rate * days / 360;
+                const feeIncome = amount * feeRate;
+                const ftpCost = amount * assetFtpRate * days / 360;
+                const netIncome = interestIncome + feeIncome - ftpCost;
+                
+                totalInterestIncome += interestIncome;
+                totalFeeIncome += feeIncome;
+                totalFtpCost += ftpCost;
+                totalNetIncome += netIncome;
+                
+                results.push({
+                    product: '个人消费信用贷款',
+                    amount: amount,
+                    term: termMonths + '月',
+                    interestIncome: interestIncome,
+                    feeIncome: feeIncome,
+                    depositIncome: 0,
+                    ftpCost: ftpCost,
+                    netIncome: netIncome
+                });
+            }
+            
+            // 4. 个人抵押类贷款计算
+            if (document.getElementById('mortgageLoanEnabled').checked) {
+                const amount = parseFloat(document.getElementById('mortgageLoanAmount').value) || 0;
+                const rate = parseFloat(document.getElementById('mortgageLoanRate').value) / 100;
+                const termYears = parseFloat(document.getElementById('mortgageLoanTerm').value) || 0;
+                const feeRate = parseFloat(document.getElementById('mortgageLoanFeeRate').value) / 100;
+                
+                const days = termYears * 360;
+                const interestIncome = amount * rate * days / 360;
+                const feeIncome = amount * feeRate;
+                const ftpCost = amount * assetFtpRate * days / 360;
+                const netIncome = interestIncome + feeIncome - ftpCost;
+                
+                totalInterestIncome += interestIncome;
+                totalFeeIncome += feeIncome;
+                totalFtpCost += ftpCost;
+                totalNetIncome += netIncome;
+                
+                results.push({
+                    product: '个人抵押类贷款',
+                    amount: amount,
+                    term: termYears + '年',
+                    interestIncome: interestIncome,
+                    feeIncome: feeIncome,
+                    depositIncome: 0,
+                    ftpCost: ftpCost,
+                    netIncome: netIncome
+                });
+            }
+            
+            // 5. 信用卡分期计算
+            if (document.getElementById('creditCardEnabled').checked) {
+                const amount = parseFloat(document.getElementById('creditCardAmount').value) || 0;
+                const rate = parseFloat(document.getElementById('creditCardRate').value) / 100;
+                const termMonths = parseFloat(document.getElementById('creditCardTerm').value) || 0;
+                const annualFee = parseFloat(document.getElementById('creditCardAnnualFee').value) || 0;
+                const feeRate = parseFloat(document.getElementById('creditCardFeeRate').value) / 100;
+                
+                const days = termMonths * 30;
+                const interestIncome = amount * rate * days / 360;
+                const feeIncome = (amount * feeRate * termMonths) + (annualFee / 10000); // 转换为万元
+                const ftpCost = amount * assetFtpRate * days / 360;
+                const netIncome = interestIncome + feeIncome - ftpCost;
+                
+                totalInterestIncome += interestIncome;
+                totalFeeIncome += feeIncome;
+                totalFtpCost += ftpCost;
+                totalNetIncome += netIncome;
+                
+                results.push({
+                    product: '信用卡分期 / 现金分期',
+                    amount: amount,
+                    term: termMonths + '期',
+                    interestIncome: interestIncome,
+                    feeIncome: feeIncome,
+                    depositIncome: 0,
+                    ftpCost: ftpCost,
+                    netIncome: netIncome
+                });
+            }
+            
+            // 6. 存款类计算
+            if (document.getElementById('depositEnabled').checked) {
+                // 活期存款
+                const demandAmount = parseFloat(document.getElementById('demandDepositAmount').value) || 0;
+                const demandRate = parseFloat(document.getElementById('demandDepositRate').value) / 100;
+                
+                // 定期存款
+                const fixedAmount = parseFloat(document.getElementById('fixedDepositAmount').value) || 0;
+                const fixedTerm = parseFloat(document.getElementById('fixedDepositTerm').value) || 1;
+                const fixedRate = parseFloat(document.getElementById('fixedDepositRate').value) / 100;
+                
+                // 大额存单
+                const cdAmount = parseFloat(document.getElementById('cdAmount').value) || 0;
+                const cdTerm = parseFloat(document.getElementById('cdTerm').value) || 1;
+                const cdRate = parseFloat(document.getElementById('cdRate').value) / 100;
+                
+                // 保证金存款
+                const marginAmount = parseFloat(document.getElementById('marginDepositAmount').value) || 0;
+                const marginRate = parseFloat(document.getElementById('marginDepositRate').value) / 100;
+                
+                const demandInterest = demandAmount * demandRate;
+                const fixedInterest = fixedAmount * fixedRate * fixedTerm;
+                const cdInterest = cdAmount * cdRate * cdTerm;
+                const marginInterest = marginAmount * marginRate;
+                
+                const totalDepositInterest = demandInterest + fixedInterest + cdInterest + marginInterest;
+                const totalDepositFtp = (demandAmount + fixedAmount + cdAmount + marginAmount) * liabilityFtpRate;
+                const depositNetIncome = totalDepositFtp - totalDepositInterest;
+                
+                totalDepositIncome += depositNetIncome;
+                totalNetIncome += depositNetIncome;
+                
+                results.push({
+                    product: '存款类',
+                    amount: demandAmount + fixedAmount + cdAmount + marginAmount,
+                    term: '年化',
+                    interestIncome: 0,
+                    feeIncome: 0,
+                    depositIncome: depositNetIncome,
+                    ftpCost: 0,
+                    netIncome: depositNetIncome
+                });
+            }
+            
+            // 7. 零售中间业务计算
+            if (document.getElementById('intermediaryEnabled').checked) {
+                const settlementFee = parseFloat(document.getElementById('settlementFee').value) || 0;
+                const transferFee = parseFloat(document.getElementById('transferFee').value) || 0;
+                const wealthManagementFee = parseFloat(document.getElementById('wealthManagementFee').value) || 0;
+                const insuranceFee = parseFloat(document.getElementById('insuranceFee').value) || 0;
+                
+                const totalIntermediaryFee = (settlementFee + transferFee + wealthManagementFee + insuranceFee) / 10000; // 转换为万元
+                const netIncome = totalIntermediaryFee;
+                
+                totalFeeIncome += totalIntermediaryFee;
+                totalNetIncome += netIncome;
+                
+                results.push({
+                    product: '零售中间业务',
+                    amount: 0,
+                    term: '年化',
+                    interestIncome: 0,
+                    feeIncome: totalIntermediaryFee,
+                    depositIncome: 0,
+                    ftpCost: 0,
+                    netIncome: netIncome
+                });
+            }
+            
+            // 扣除运营成本
+            const totalOperatingCost = totalNetIncome * operatingCostRate;
+            totalNetIncome -= totalOperatingCost;
+            
+            // 计算收益率和占比
+            const totalReturnRate = creditLimit > 0 ? (totalNetIncome / creditLimit) * 100 : 0;
+            const interestIncomeRatio = totalNetIncome > 0 ? (totalInterestIncome / totalNetIncome) * 100 : 0;
+            const feeIncomeRatio = totalNetIncome > 0 ? (totalFeeIncome / totalNetIncome) * 100 : 0;
+            const depositIncomeRatio = totalNetIncome > 0 ? (totalDepositIncome / totalNetIncome) * 100 : 0;
+            
+            // 更新汇总卡片
+            document.getElementById('totalNetIncome').textContent = totalNetIncome.toFixed(2);
+            document.getElementById('totalReturnRate').textContent = totalReturnRate.toFixed(2);
+            document.getElementById('interestIncomeRatio').textContent = interestIncomeRatio.toFixed(2);
+            document.getElementById('feeIncomeRatio').textContent = feeIncomeRatio.toFixed(2);
+            
+            // 更新结果表格
+            const tableBody = document.getElementById('resultsTableBody');
+            tableBody.innerHTML = '';
+            
+            results.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.product}</td>
+                    <td>${item.amount.toFixed(2)}</td>
+                    <td>${item.term}</td>
+                    <td>${item.interestIncome.toFixed(2)}</td>
+                    <td>${item.feeIncome.toFixed(2)}</td>
+                    <td>${item.depositIncome.toFixed(2)}</td>
+                    <td>${item.ftpCost.toFixed(2)}</td>
+                    <td>${item.netIncome.toFixed(2)}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // 更新收益结构分析
+            updateChart(totalInterestIncome, totalFeeIncome, totalDepositIncome);
+        }
+        
+        // 更新收益结构图表
+        function updateChart(interestIncome, feeIncome, depositIncome) {
+            const chartCanvas = document.getElementById('chartCanvas');
+            // 简单的文本图表表示
+            chartCanvas.innerHTML = `
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div>
+                        <span>利息收入：</span>
+                        <div style="width: 100%; height: 20px; background-color: #e2e8f0; border-radius: 10px; overflow: hidden;">
+                            <div style="height: 100%; background-color: #3182ce; width: ${interestIncome > 0 ? (interestIncome / (interestIncome + feeIncome + depositIncome)) * 100 : 0}%;"></div>
+                        </div>
+                        <span>${interestIncome.toFixed(2)}万元</span>
+                    </div>
+                    <div>
+                        <span>中间业务收入：</span>
+                        <div style="width: 100%; height: 20px; background-color: #e2e8f0; border-radius: 10px; overflow: hidden;">
+                            <div style="height: 100%; background-color: #38a169; width: ${feeIncome > 0 ? (feeIncome / (interestIncome + feeIncome + depositIncome)) * 100 : 0}%;"></div>
+                        </div>
+                        <span>${feeIncome.toFixed(2)}万元</span>
+                    </div>
+                    <div>
+                        <span>存款收益：</span>
+                        <div style="width: 100%; height: 20px; background-color: #e2e8f0; border-radius: 10px; overflow: hidden;">
+                            <div style="height: 100%; background-color: #dd6b20; width: ${depositIncome > 0 ? (depositIncome / (interestIncome + feeIncome + depositIncome)) * 100 : 0}%;"></div>
+                        </div>
+                        <span>${depositIncome.toFixed(2)}万元</span>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // 复制结果
+        function copyResults() {
+            const totalNetIncome = document.getElementById('totalNetIncome').textContent;
+            const totalReturnRate = document.getElementById('totalReturnRate').textContent;
+            const interestIncomeRatio = document.getElementById('interestIncomeRatio').textContent;
+            const feeIncomeRatio = document.getElementById('feeIncomeRatio').textContent;
+            
+            const resultsText = `银行零售授信综合收益计算结果：
+零售综合净收益：${totalNetIncome}万元
+综合收益率：${totalReturnRate}%
+利息收益占比：${interestIncomeRatio}%
+中间业务收入占比：${feeIncomeRatio}%`;
+            
+            navigator.clipboard.writeText(resultsText).then(() => {
+                alert('结果已复制到剪贴板');
+            }).catch(err => {
+                console.error('复制失败:', err);
+            });
+        }
+        
+        // 重置表单
+        function resetForm() {
+            if (confirm('确定要重置所有数据吗？')) {
+                const inputs = document.querySelectorAll('input[type="number"]');
+                inputs.forEach(input => {
+                    if (input.id === 'assetFtpRate') input.value = '3.5';
+                    else if (input.id === 'liabilityFtpRate') input.value = '2.0';
+                    else if (input.id === 'operatingCostRate') input.value = '0.5';
+                    else if (input.id === 'mortgageAmount') input.value = '100';
+                    else if (input.id === 'mortgageRate') input.value = '4.2';
+                    else if (input.id === 'mortgageTerm') input.value = '30';
+                    else if (input.id === 'mortgageFeeRate') input.value = '0.1';
+                    else if (input.id === 'businessLoanAmount') input.value = '50';
+                    else if (input.id === 'businessLoanRate') input.value = '4.8';
+                    else if (input.id === 'businessLoanTerm') input.value = '5';
+                    else if (input.id === 'businessLoanFeeRate') input.value = '0.2';
+                    else if (input.id === 'consumerLoanAmount') input.value = '20';
+                    else if (input.id === 'consumerLoanRate') input.value = '5.5';
+                    else if (input.id === 'consumerLoanTerm') input.value = '24';
+                    else if (input.id === 'consumerLoanFeeRate') input.value = '0.3';
+                    else if (input.id === 'mortgageLoanAmount') input.value = '80';
+                    else if (input.id === 'mortgageLoanRate') input.value = '4.5';
+                    else if (input.id === 'mortgageLoanTerm') input.value = '10';
+                    else if (input.id === 'mortgageLoanFeeRate') input.value = '0.2';
+                    else if (input.id === 'creditCardAmount') input.value = '10';
+                    else if (input.id === 'creditCardRate') input.value = '6.0';
+                    else if (input.id === 'creditCardTerm') input.value = '12';
+                    else if (input.id === 'creditCardAnnualFee') input.value = '200';
+                    else if (input.id === 'creditCardFeeRate') input.value = '0.6';
+                    else if (input.id === 'demandDepositAmount') input.value = '5';
+                    else if (input.id === 'demandDepositRate') input.value = '0.35';
+                    else if (input.id === 'fixedDepositAmount') input.value = '10';
+                    else if (input.id === 'fixedDepositRate') input.value = '1.5';
+                    else if (input.id === 'cdAmount') input.value = '20';
+                    else if (input.id === 'cdRate') input.value = '1.8';
+                    else if (input.id === 'marginDepositAmount') input.value = '5';
+                    else if (input.id === 'marginDepositRate') input.value = '0.35';
+                    else if (input.id === 'settlementFee') input.value = '500';
+                    else if (input.id === 'transferFee') input.value = '300';
+                    else if (input.id === 'wealthManagementFee') input.value = '1000';
+                    else if (input.id === 'insuranceFee') input.value = '800';
+                    else input.value = '';
+                });
+                
+                // 重置复选框
+                const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = true;
+                });
+                
+                // 重新计算
+                calculateResults();
+            }
+        }
+        
+        // 打印结果
+        function printResults() {
+            window.print();
+        }
+    </script>
+</body>
+</html>
